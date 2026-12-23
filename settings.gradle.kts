@@ -15,4 +15,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "OxideStableFPS"
+
 include(":app")
