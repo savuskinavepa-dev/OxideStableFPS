@@ -24,4 +24,4 @@ android {
         jvmTarget = "17"
     }
 }
-}
+
