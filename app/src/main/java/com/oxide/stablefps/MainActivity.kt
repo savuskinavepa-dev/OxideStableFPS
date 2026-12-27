@@ -14,6 +14,7 @@ class MainActivity : Activity() {
     private lateinit var monitor: DeviceMonitor
     private lateinit var optimizer: PerformanceOptimizer
     private lateinit var info: TextView
+    private lateinit var snow: SnowView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,8 +48,23 @@ class MainActivity : Activity() {
         info.gravity = Gravity.CENTER
         info.setPadding(10, 35, 10, 35)
 
+        val snowButton = Button(this)
+        snowButton.text = "❄ ВЫКЛЮЧИТЬ СНЕГ"
+
+        snowButton.setOnClickListener {
+            snow.visibility =
+                if (snow.visibility == View.VISIBLE) View.INVISIBLE
+                else View.VISIBLE
+
+            snowButton.text =
+                if (snow.visibility == View.VISIBLE)
+                    "❄ ВЫКЛЮЧИТЬ СНЕГ"
+                else
+                    "❄ ВКЛЮЧИТЬ СНЕГ"
+        }
+
         val refresh = Button(this)
-        refresh.text = "❄ ОБНОВИТЬ МОНИТОРИНГ"
+        refresh.text = "ОБНОВИТЬ МОНИТОРИНГ"
         refresh.setOnClickListener { updateInfo() }
 
         val optimize = Button(this)
@@ -61,15 +77,16 @@ class MainActivity : Activity() {
         layout.addView(title)
         layout.addView(subtitle)
         layout.addView(info)
+        layout.addView(snowButton)
         layout.addView(refresh)
         layout.addView(optimize)
 
         val scroll = ScrollView(this)
         scroll.addView(layout)
-
         root.addView(scroll)
 
-        val snow = SnowView(this)
+        snow = SnowView(this)
+        snow.isClickable = false
         root.addView(
             snow,
             FrameLayout.LayoutParams(
@@ -106,6 +123,7 @@ class MainActivity : Activity() {
         )
 
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
         private val flakes = List(75) {
             Flake(
                 Random.nextFloat(),
@@ -120,7 +138,7 @@ class MainActivity : Activity() {
 
             for (flake in flakes) {
                 paint.color = Color.WHITE
-                paint.alpha = 100 + Random.nextInt(156)
+                paint.alpha = 150
 
                 canvas.drawCircle(
                     flake.x * width,
@@ -130,20 +148,14 @@ class MainActivity : Activity() {
                 )
 
                 flake.y += flake.speed / height
-                flake.x += 0.0005f
 
                 if (flake.y > 1f) {
                     flake.y = 0f
                     flake.x = Random.nextFloat()
-                }
-
-                if (flake.x > 1f) {
-                    flake.x = 0f
                 }
             }
 
             postInvalidateDelayed(35)
         }
     }
-}
 
