@@ -1,3 +1,4 @@
+
 package com.oxide.stablefps
 
 import android.app.Activity
@@ -8,63 +9,69 @@ import android.widget.*
 
 class MainActivity : Activity() {
 
+    private lateinit var monitor: DeviceMonitor
+    private lateinit var optimizer: PerformanceOptimizer
+    private lateinit var info: TextView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        monitor = DeviceMonitor(this)
+        optimizer = PerformanceOptimizer(this)
+
         val layout = LinearLayout(this)
         layout.orientation = LinearLayout.VERTICAL
-        layout.gravity = Gravity.CENTER
         layout.setPadding(24, 30, 24, 30)
+        layout.gravity = Gravity.CENTER
         layout.setBackgroundColor(Color.rgb(15, 18, 25))
 
         val title = TextView(this)
         title.text = "OXIDE STABLE FPS"
         title.textSize = 28f
-        title.setTextColor(Color.WHITE)
         title.gravity = Gravity.CENTER
+        title.setTextColor(Color.WHITE)
 
-        val subtitle = TextView(this)
-        subtitle.text = "GAME PERFORMANCE ASSISTANT"
-        subtitle.textSize = 14f
-        subtitle.setTextColor(Color.rgb(0, 220, 150))
-        subtitle.gravity = Gravity.CENTER
+        info = TextView(this)
+        info.textSize = 17f
+        info.setTextColor(Color.WHITE)
+        info.gravity = Gravity.CENTER
 
-        val status = TextView(this)
-        status.text = "\nЦель: стабильные 45 FPS\n\nГотов к оптимизации!"
-        status.textSize = 20f
-        status.setTextColor(Color.WHITE)
-        status.gravity = Gravity.CENTER
+        val refresh = Button(this)
+        refresh.text = "ОБНОВИТЬ МОНИТОРИНГ"
+        refresh.setOnClickListener {
+            updateInfo()
+        }
 
-        val button = Button(this)
-        button.text = "ОПТИМИЗИРОВАТЬ"
-
-        button.setOnClickListener {
-            status.text = """
-
-                РЕКОМЕНДАЦИИ
-
-                1. Включи игровой режим.
-
-                2. Закрой фоновые приложения.
-
-                3. Отключи энергосбережение.
-
-                4. Уменьши графику в игре.
-
-                5. Следи за температурой телефона.
-
-                Примечание: приложение
-                пока не изменяет FPS игры
-                автоматически.
-            """.trimIndent()
+        val optimize = Button(this)
+        optimize.text = "РЕКОМЕНДАЦИИ"
+        optimize.setOnClickListener {
+            info.text = optimizer.getRecommendations()
+                .joinToString("\n\n")
         }
 
         layout.addView(title)
-        layout.addView(subtitle)
-        layout.addView(status)
+        layout.addView(info)
+        layout.addView(refresh)
+        layout.addView(optimize)
 
-        layout.addView(button)
+        val scroll = ScrollView(this)
+        scroll.addView(layout)
+        setContentView(scroll)
 
-        setContentView(layout)
+        updateInfo()
+    }
+
+    private fun updateInfo() {
+        info.text = """
+            МОНИТОРИНГ УСТРОЙСТВА
+
+            ${monitor.getRamInfo()}
+
+            ${monitor.getBatteryTemperature()}
+
+            Цель: стабильные 45 FPS
+
+            Мониторинг готов.
+        """.trimIndent()
     }
 }
