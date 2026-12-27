@@ -3,90 +3,96 @@ package com.oxide.stablefps
 
 import android.app.Activity
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.Build
+import android.os.PowerManager
 import android.graphics.*
-import android.view.*
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.View
 import android.widget.*
-import android.content.Context
 import kotlin.random.Random
 
 class MainActivity : Activity() {
 
-    private lateinit var monitor: DeviceMonitor
-    private lateinit var optimizer: PerformanceOptimizer
     private lateinit var info: TextView
     private lateinit var snow: SnowView
+    private val handler = Handler(Looper.getMainLooper())
+    private val monitor by lazy { DeviceMonitor(this) }
+
+    private val updateTask = object : Runnable {
+        override fun run() {
+            updateInfo()
+            handler.postDelayed(this, 5000)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        monitor = DeviceMonitor(this)
-        optimizer = PerformanceOptimizer(this)
+        window.statusBarColor = Color.rgb(8, 18, 42)
+        window.navigationBarColor = Color.rgb(8, 18, 42)
 
         val root = FrameLayout(this)
-        root.setBackgroundColor(Color.rgb(5, 15, 38))
+        root.setBackgroundColor(Color.rgb(8, 18, 42))
 
-        val layout = LinearLayout(this)
-        layout.orientation = LinearLayout.VERTICAL
-        layout.gravity = Gravity.CENTER
-        layout.setPadding(24, 40, 24, 40)
-
-        val title = TextView(this)
-        title.text = "❄ OXIDE STABLE FPS ❄"
-        title.textSize = 27f
-        title.gravity = Gravity.CENTER
-        title.setTextColor(Color.CYAN)
-
-        val subtitle = TextView(this)
-        subtitle.text = "🎄 NEW YEAR EDITION 🎄"
-        subtitle.textSize = 18f
-        subtitle.gravity = Gravity.CENTER
-        subtitle.setTextColor(Color.WHITE)
-
-        info = TextView(this)
-        info.textSize = 17f
-        info.setTextColor(Color.WHITE)
-        info.gravity = Gravity.CENTER
-        info.setPadding(10, 35, 10, 35)
-
-        val snowButton = Button(this)
-        snowButton.text = "❄ ВЫКЛЮЧИТЬ СНЕГ"
-
-        snowButton.setOnClickListener {
-            snow.visibility =
-                if (snow.visibility == View.VISIBLE) View.INVISIBLE
-                else View.VISIBLE
-
-            snowButton.text =
-                if (snow.visibility == View.VISIBLE)
-                    "❄ ВЫКЛЮЧИТЬ СНЕГ"
-                else
-                    "❄ ВКЛЮЧИТЬ СНЕГ"
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(22, 45, 22, 20)
         }
 
-        val refresh = Button(this)
-        refresh.text = "ОБНОВИТЬ МОНИТОРИНГ"
-        refresh.setOnClickListener { updateInfo() }
+        val title = TextView(this).apply {
+            text = "❄ OXIDE STABLE FPS ❄"
+            textSize = 25f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            typeface = Typeface.DEFAULT_BOLD
+        }
 
-        val optimize = Button(this)
-        optimize.text = "🎮 ОПТИМИЗАЦИЯ"
-        optimize.setOnClickListener {
-            info.text = optimizer.getRecommendations()
-                .joinToString("\n\n")
+        val subtitle = TextView(this).apply {
+            text = "🎄 NEW YEAR EDITION 🎄"
+            textSize = 16f
+            setTextColor(Color.rgb(120, 220, 255))
+            gravity = Gravity.CENTER
+            setPadding(0, 12, 0, 35)
+        }
+
+        info = TextView(this).apply {
+            textSize = 18f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(18, 25, 18, 25)
+            background = GradientDrawable().apply {
+                setColor(Color.argb(205, 20, 40, 75))
+                cornerRadius = 24f
+                setStroke(2, Color.rgb(70, 150, 210))
+            }
+        }
+
+        val note = TextView(this).apply {
+            text = "МОНИТОРИНГ УСТРОЙСТВА"
+            textSize = 13f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+            setPadding(0, 25, 0, 0)
         }
 
         layout.addView(title)
         layout.addView(subtitle)
-        layout.addView(info)
-        layout.addView(snowButton)
-        layout.addView(refresh)
-        layout.addView(optimize)
+        layout.addView(
+            info,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+        layout.addView(note)
 
-        val scroll = ScrollView(this)
-        scroll.addView(layout)
-        root.addView(scroll)
+        root.addView(layout)
 
         snow = SnowView(this)
-        snow.isClickable = false
         root.addView(
             snow,
             FrameLayout.LayoutParams(
@@ -100,62 +106,106 @@ class MainActivity : Activity() {
     }
 
     private fun updateInfo() {
-        info.text = """
-            МОНИТОРИНГ УСТРОЙСТВА
+        val power = getSystemService(POWER_SERVICE) as PowerManager
 
-            ${monitor.getRamInfo()}
+        val thermal = if (Build.VERSION.SDK_INT >= 29) {
+            when (power.currentThermalStatus) {
+                PowerManager.THERMAL_STATUS_NONE -> "Нормальное"
+                PowerManager.THERMAL_STATUS_LIGHT -> "Небольшой нагрев"
+                PowerManager.THERMAL_STATUS_MODERATE -> "Умеренный нагрев"
+                PowerManager.THERMAL_STATUS_SEVERE -> "Сильный нагрев"
+                PowerManager.THERMAL_STATUS_CRITICAL -> "Критический нагрев"
+                else -> "Очень высокий нагрев"
+            }
+        } else {
+            "Недоступно"
+        }
 
-            ${monitor.getBatteryTemperature()}
-
-            🎯 Цель: 45 FPS
-
-            ❄ Зимний режим активен!
-        """.trimIndent()
+        info.text =
+            "📊 ПАМЯТЬ\n${monitor.getRamInfo()}\n\n" +
+            "🌡 ТЕМПЕРАТУРА БАТАРЕИ\n${monitor.getBatteryTemperature()}\n\n" +
+            "🔥 ТЕПЛОВОЕ СОСТОЯНИЕ\n$thermal\n\n" +
+            "🔋 ЭНЕРГОСБЕРЕЖЕНИЕ\n" +
+            if (power.isPowerSaveMode) "Включено" else "Выключено"
     }
 
-    class SnowView(context: Context) : View(context) {
+    override fun onResume() {
+        super.onResume()
+        handler.post(updateTask)
+        snow.startSnow()
+    }
 
-        private data class Flake(
-            var x: Float,
-            var y: Float,
-            var speed: Float,
-            var size: Float
-        )
+    override fun onPause() {
+        super.onPause()
+        handler.removeCallbacks(updateTask)
+        snow.stopSnow()
+    }
+
+    private class SnowView(context: android.content.Context) :
+        View(context) {
 
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val random = Random(System.currentTimeMillis())
+        private val count = 45
 
-        private val flakes = List(75) {
+        private val flakes = Array(count) {
             Flake(
-                Random.nextFloat(),
-                Random.nextFloat(),
-                1f + Random.nextFloat() * 4f,
-                2f + Random.nextFloat() * 5f
+                random.nextFloat(),
+                random.nextFloat(),
+                1.5f + random.nextFloat() * 3f,
+                1f + random.nextFloat() * 2f
             )
+        }
+
+        private var running = false
+
+        fun startSnow() {
+            running = true
+            invalidate()
+        }
+
+        fun stopSnow() {
+            running = false
+            removeCallbacks(null)
         }
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
 
-            for (flake in flakes) {
-                paint.color = Color.WHITE
-                paint.alpha = 150
+            paint.color = Color.WHITE
+            paint.alpha = 210
+
+            flakes.forEach { flake ->
+                val x = flake.x * width
+                val y = flake.y * height
 
                 canvas.drawCircle(
-                    flake.x * width,
-                    flake.y * height,
-                    flake.size,
-                    paint
+                    x, y, flake.radius, paint
                 )
 
-                flake.y += flake.speed / height
+                if (running) {
+                    flake.y += flake.speed / height.coerceAtLeast(1)
+                    flake.x += 0.0004f
 
-                if (flake.y > 1f) {
-                    flake.y = 0f
-                    flake.x = Random.nextFloat()
+                    if (flake.y > 1f) {
+                        flake.y = 0f
+                        flake.x = random.nextFloat()
+                    }
+
+                    if (flake.x > 1f) flake.x = 0f
                 }
             }
 
-            postInvalidateDelayed(35)
+            if (running) {
+                postInvalidateDelayed(65)
+            }
         }
-    }
 
+        private data class Flake(
+            var x: Float,
+            var y: Float,
+            val radius: Float,
+            val speed: Float
+        )
+    }
+}
